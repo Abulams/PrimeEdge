@@ -47,6 +47,8 @@ if DATABASE_URL.startswith("sqlite"):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA busy_timeout=60000")
+        cursor.execute("PRAGMA cache_size=-2000")
+        cursor.execute("PRAGMA mmap_size=0")
         cursor.close()
 else:
     engine = create_engine(DATABASE_URL)

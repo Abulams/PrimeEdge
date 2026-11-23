@@ -290,7 +290,7 @@ async def lifespan(app: FastAPI):
         print(f"Worker seed warning: {e}")
 
     # Start the realtime polling service (every 15 seconds for autonomous execution)
-    await realtime_service.start(interval_seconds=15)
+    await realtime_service.start(interval_seconds=45)
     # Warm up dashboard caches immediately on startup (non-blocking)
     import asyncio as _asyncio
     _asyncio.create_task(realtime_service._recompute_dashboard_caches())

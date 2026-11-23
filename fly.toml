@@ -9,6 +9,9 @@ primary_region = 'lhr'
 [build]
 
 [env]
+  MALLOC_ARENA_MAX = "2"
+  MALLOC_TRIM_THRESHOLD_ = "65536"
+  PYTHONMALLOC = "malloc"
   PYTHONUNBUFFERED = "1"
   PYTHONPATH = "/app/backend"
   DATABASE_URL = "sqlite:///./backend/market_os.db"
@@ -30,6 +33,6 @@ primary_region = 'lhr'
     path = "/health"
 
 [[vm]]
-  memory = '1gb'
+  memory = '512mb'
   cpu_kind = 'shared'
   cpus = 1

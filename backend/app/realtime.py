@@ -95,10 +95,12 @@ class RealtimeService:
         logger.info("Realtime service stopped")
 
     async def _poll_loop(self, interval_seconds: int):
+        import gc
         while self.is_running:
             try:
                 await self.refresh_data()
                 await self._recompute_dashboard_caches()
+                gc.collect()
             except Exception as e:
                 logger.error(f"Error in realtime poll: {e}")
             await asyncio.sleep(interval_seconds)
