@@ -14,6 +14,9 @@ import { RegimePerformance, defaultRegimePerformanceProps } from "./compositions
 import { HiddenState, defaultHiddenStateProps } from "./compositions/HiddenState";
 import { TemplateA, defaultTemplateAProps } from "./compositions/TemplateA";
 import { LimitVsMarket, defaultLimitVsMarketProps } from "./compositions/LimitVsMarket";
+import { StopHunting } from "./compositions/StopHunting";
+import { FirstMilestone } from "./compositions/FirstMilestone";
+import { PrimeEdgePerformance } from "./compositions/PrimeEdgePerformance";
 import type { SignalCardData } from "./compositions/SignalCard";
 import type { WeeklyWrappedData } from "./compositions/WeeklyWrapped";
 import type { MacroDailyData } from "./compositions/MacroDaily";
@@ -31,6 +34,9 @@ import { REGIME_TOTAL_FRAMES } from "./compositions/RegimePerformance/timing";
 import { HIDDEN_TOTAL_FRAMES } from "./compositions/HiddenState/timing";
 import { TEMPLATE_A_TOTAL_FRAMES } from "./compositions/TemplateA/timing";
 import { LIMIT_VS_MARKET_TOTAL_FRAMES } from "./compositions/LimitVsMarket/timing";
+import { timing as STOP_HUNTING_TIMING } from "./compositions/StopHunting/timing";
+import { timing as FIRST_MILESTONE_TIMING } from "./compositions/FirstMilestone/timing";
+import { timing as PRIMEEDGE_PERFORMANCE_TIMING } from "./compositions/PrimeEdgePerformance/timing";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -181,6 +187,41 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={defaultLimitVsMarketProps}
+      />
+
+      {/* ── Stop Hunting Research (9:16 TikTok) ───────────────────────
+          60 seconds · 30fps · 1800 frames · 1080×1920 (9:16)
+          Research: 61.8% of stopped-out trades would have hit TP
+      */}
+      <Composition
+        id="StopHunting"
+        component={StopHunting}
+        durationInFrames={STOP_HUNTING_TIMING.totalFrames}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+
+      {/* ── First Milestone Research (9:16 TikTok) ─────────────────────
+          90 seconds · 30fps · 2700 frames · 1080×1920 (9:16)
+          Research: First 5 minutes predict outcome with 98% accuracy
+      */}
+      <Composition
+        id="FirstMilestone"
+        component={FirstMilestone}
+        durationInFrames={FIRST_MILESTONE_TIMING.totalFrames}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+
+      <Composition
+        id="PrimeEdgePerformance"
+        component={PrimeEdgePerformance}
+        durationInFrames={PRIMEEDGE_PERFORMANCE_TIMING.totalFrames}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );

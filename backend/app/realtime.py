@@ -7,6 +7,7 @@ from .data_fetcher import fetch_realtime_quotes, fetch_macro_snapshot, ALL_INSTR
 from .models import DailyMarketRegime, InstrumentDailyProfile, PriceCache
 from .signature_builder import build_daily_regime
 from .engine import DecisionIntelligenceEngine, SignatureEngine
+from .telegram_service import TelegramService
 
 logger = logging.getLogger(__name__)
 
