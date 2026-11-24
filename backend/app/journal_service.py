@@ -65,7 +65,7 @@ class JournalService:
             date=today,
             direction=profile.get("direction", "LONG"),
             trend=trend,
-            status_at_snapshot=profile.get("status_state", "WAIT"),
+            status_at_snapshot="READY" if source == "AUTONOMOUS_CLOUD_ENGINE" else profile.get("status_state", "WAIT"),
             setup_ref_price=profile.get("setup_ref_price", 0.0),
             live_price_at_snap=profile.get("live_price", 0.0),
 
