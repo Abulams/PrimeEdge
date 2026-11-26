@@ -884,18 +884,20 @@ class CTraderGateway:
 
         deals = []
         for d in getattr(res, "deal", []):
-            if d.HasField("closePositionDetail"):
-                gross = d.closePositionDetail.grossProfit / 100.0
-                deals.append({
-                    "deal_id": d.dealId,
-                    "position_id": str(d.positionId),
-                    "symbol_id": getattr(d, "symbolId", None),
-                    "volume": d.volume,
-                    "execution_price": getattr(d, "executionPrice", None),
-                    "entry_price": getattr(d.closePositionDetail, "entryPrice", None),
-                    "gross_profit": gross,
-                    "timestamp": getattr(d, "executionTimestamp", None),
-                })
+            has_close = d.HasField("closePositionDetail")
+            gross = (d.closePositionDetail.grossProfit / 100.0) if has_close else 0.0
+            entry_p = getattr(d.closePositionDetail, "entryPrice", None) if has_close else getattr(d, "executionPrice", None)
+            deals.append({
+                "deal_id": d.dealId,
+                "position_id": str(d.positionId),
+                "symbol_id": getattr(d, "symbolId", None),
+                "volume": d.volume,
+                "execution_price": getattr(d, "executionPrice", None),
+                "entry_price": entry_p,
+                "gross_profit": gross,
+                "is_close": has_close,
+                "timestamp": getattr(d, "executionTimestamp", None),
+            })
         return deals
 
     async def get_accounts_by_access_token(

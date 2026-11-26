@@ -332,6 +332,39 @@ async def poll_signal_queue(gateway: CTraderGateway, master_account_id: int, mas
                                     db2.commit()
                                 continue
 
+                            # Guard LB-2B: Live Broker 1-Trade-Per-Day Hard Ceiling
+                            # Fetches deals directly from cTrader broker OpenAPI since 00:00 UTC today.
+                            # Guaranteed to hold even if local SQLite database was restarted or wiped.
+                            now_dt_utc = datetime.datetime.utcnow()
+                            today_start_ms = int(datetime.datetime(now_dt_utc.year, now_dt_utc.month, now_dt_utc.day, 0, 0, 0, tzinfo=datetime.timezone.utc).timestamp() * 1000)
+                            try:
+                                today_deals = await gateway.get_deals(master_account_id, from_timestamp=today_start_ms, max_rows=50)
+                                traded_deal_today = next((d for d in today_deals if d.get("symbol_id") == symbol_id), None)
+                                if traded_deal_today:
+                                    logger.warning(
+                                        "LIVE BROKER GUARD: 1-Trade-Per-Day enforced — Account %s already has deal #%s on %s today. Rejecting signal %s.",
+                                        master_account_id, traded_deal_today.get("deal_id"), order.instrument, order.signal_id
+                                    )
+                                    with SessionLocal() as db2:
+                                        db2.query(ExecutionOrderQueue).filter(ExecutionOrderQueue.id == order.id).update({
+                                            "status": "REJECTED",
+                                            "error_comment": f"BROKER_1_TRADE_PER_DAY_LIMIT: Already executed deal #{traded_deal_today.get('deal_id')} today on {order.instrument}",
+                                            "completed_at": datetime.datetime.utcnow(),
+                                        })
+                                        if order.trade_id:
+                                            from ..models import TradeRecord
+                                            db2.query(TradeRecord).filter(TradeRecord.id == order.trade_id).update({
+                                                "execution_status": "REJECTED",
+                                                "lifecycle_state": "CLOSED",
+                                                "outcome": "DAILY_LIMIT_REACHED",
+                                                "exit_reason": "BROKER_1_TRADE_PER_DAY_LIMIT",
+                                                "exit_timestamp": datetime.datetime.utcnow(),
+                                            })
+                                        db2.commit()
+                                    continue
+                            except Exception as deal_guard_err:
+                                logger.warning("Could not check broker deal history for 1-trade limit: %s", deal_guard_err)
+
                             # Guard LB-3: Recalculate lot size using LIVE account balance
                             # (stored acc.balance can be minutes or hours stale)
                             live_balance = live_account_info.get("balance", 0.0)

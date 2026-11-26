@@ -161,8 +161,7 @@ class ReplayEngine:
                     # Hard suppression filters
                     if inst.upper() == "USDJPY" and direction == "SHORT":
                         should_take = False
-                    elif ("XAU" in inst.upper() or "GOLD" in inst.upper()) and direction == "SHORT":
-                        should_take = False
+                    # Gold shorts allowed per user mandate
                     elif policy == "STRICT_V4_LIMIT":
                         # Place limit order at P25 corridor price if setup has statistical edge
                         should_take = ((snapshot.continuation_prob or 0) >= 0.55)

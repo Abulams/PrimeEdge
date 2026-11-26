@@ -1666,15 +1666,9 @@ class DecisionIntelligenceEngine:
         elif total_samples < 10:
             status_state = "NO SETUP"
             why_this_now = "Current market conditions do not closely match a sufficiently reliable historical pattern."
-        elif is_gold_short and (total_samples < 15 or continuation_prob < 0.40):
-            status_state = "NO EDGE"
-            why_this_now = f"Counter-trend short setups on Gold have insufficient historical payoff or sample edge (N={total_samples}, Win Prob: {continuation_prob*100:.1f}%)."
         elif is_usdjpy_short and (total_samples < 15 or continuation_prob < 0.40):
             status_state = "NO EDGE"
             why_this_now = f"USDJPY short setups have insufficient historical payoff or sample edge (N={total_samples}, Win Prob: {continuation_prob*100:.1f}%)."
-        elif trend_mismatch:
-            status_state = "NO SETUP"
-            why_this_now = f"Dual-horizon trend misalignment (20d {trend} vs 50d {macro_50d_trend}). Gold trend setup suppressed."
         elif (dist_is_insufficient or not evidence_depth_rows) and opt_a_win_rate < 0.40:
             status_state = "NO EDGE"
             why_this_now = "Execution depth evidence is insufficient and the market-entry baseline success rate is below threshold."
@@ -1821,9 +1815,11 @@ class DecisionIntelligenceEngine:
             long_profile = cls.generate_daily_profile_v2(db, instrument, date, trend="BULLISH", as_of_date=as_of_date)
             # Counter-trend short is suppressed in clear bull momentum
             short_profile = cls.generate_daily_profile_v2(db, instrument, date, trend="BEARISH", as_of_date=as_of_date)
+            # Do NOT suppress Gold shorts if they have valid statistical edge
             if short_profile and short_profile.get("status_state") == "READY":
-                short_profile["status_state"] = "NO EDGE"
-                short_profile["why_this_now"] = f"Counter-trend short suppressed: 20-day macro trend is BULLISH."
+                if "XAU" not in instrument.upper() and "GOLD" not in instrument.upper():
+                    short_profile["status_state"] = "NO EDGE"
+                    short_profile["why_this_now"] = f"Counter-trend short suppressed: 20-day macro trend is BULLISH."
             return {
                 "long": long_profile,
                 "short": short_profile
