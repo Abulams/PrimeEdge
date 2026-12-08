@@ -457,7 +457,8 @@ class RealtimeService:
                 # 2. We ONLY take candidates[0] (the exact setup shown on the Radar UI).
                 # 3. We NEVER iterate over both hypotheses. The secondary direction is discarded.
                 # 4. If candidates[0] is not "READY", nothing is executed for this instrument.
-                instruments_to_scan = ["XAUUSD", "US100", "EURUSD", "GBPUSD", "AUDUSD", "USDJPY", "AUDJPY"]
+                # Exclude GBPUSD from autonomous execution (5Y backtest: -21.42R, 38.99R DD under strict filters)
+                instruments_to_scan = ["XAUUSD", "US100", "EURUSD", "AUDUSD", "USDJPY", "AUDJPY"]
                 cand_order = {"READY": 0, "WAIT": 1, "NO EDGE": 2, "NO SETUP": 3, "INVALID": 4}
 
                 for inst in instruments_to_scan:
@@ -486,20 +487,23 @@ class RealtimeService:
                         score = float(top_radar_setup.get("confidence_score") or 0)
                         cont_prob = float(top_radar_setup.get("continuation_probability") or 0)
 
-                        # === ADDITION BY SUBTRACTION FILTERS ===
-                        # 1. Quality Threshold: Only Elite/High-Confidence Setups (Score >= 75.0)
-                        if score < 75.0:
-                            logger.debug(f"🛡️ [Addition by Subtraction] Skipping {inst}: Score {score:.1f} < 75.0 threshold.")
+                        # === ADDITION BY SUBTRACTION FILTERS (5Y-Calibrated) ===
+                        is_index_or_metal = any(k in inst.upper() for k in ("100", "NAS", "TEC", "US30", "SPX", "XAU", "GOLD"))
+                        min_score = 70.0 if is_index_or_metal else 75.0
+                        min_prob = 0.55 if is_index_or_metal else 0.60
+
+                        # 1. Quality Threshold
+                        if score < min_score:
+                            logger.debug(f"🛡️ [Addition by Subtraction] Skipping {inst}: Score {score:.1f} < {min_score:.1f} threshold.")
                             continue
 
-                        # 2. Probability Floor: High Continuation Probability (>= 60%)
-                        if cont_prob < 0.60:
-                            logger.debug(f"🛡️ [Addition by Subtraction] Skipping {inst}: Continuation prob {cont_prob:.2f} < 0.60.")
+                        # 2. Probability Floor
+                        if cont_prob < min_prob:
+                            logger.debug(f"🛡️ [Addition by Subtraction] Skipping {inst}: Continuation prob {cont_prob:.2f} < {min_prob:.2f}.")
                             continue
 
                         # 3. Session Quality Gate: Restrict volatile indices & metals to Prime Sessions (London/NY: 07-20 UTC)
                         cur_hour = datetime.utcnow().hour
-                        is_index_or_metal = any(k in inst.upper() for k in ("100", "NAS", "TEC", "US30", "SPX", "XAU", "GOLD"))
                         if is_index_or_metal and not (7 <= cur_hour < 20):
                             logger.debug(f"🛡️ [Addition by Subtraction] Skipping {inst} off-hours entry (UTC hour={cur_hour}). Allowed only in London/NY (07-20 UTC).")
                             continue
